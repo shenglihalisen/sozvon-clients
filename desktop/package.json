@@ -1,0 +1,70 @@
+{
+  "name": "sozvon-meet-desktop",
+  "version": "1.0.0",
+  "description": "Sozvon Meet Windows 桌面客户端（WebView 壳）",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:portable": "electron-builder --win portable --x64 --publish never",
+    "dist:nsis": "electron-builder --win nsis --x64 --publish never",
+    "dist": "electron-builder --win portable nsis --x64 --publish never"
+  },
+  "keywords": [
+    "electron",
+    "webrtc",
+    "meeting"
+  ],
+  "author": "Sozvon",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.sozvon.meet.desktop",
+    "productName": "Sozvon Meet",
+    "electronDist": "node_modules/electron/dist",
+    "copyright": "Copyright © 2026 Sozvon",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "style.css",
+      "icon.ico"
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        },
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Sozvon-Meet-Portable-${version}.exe"
+    },
+    "nsis": {
+      "artifactName": "Sozvon-Meet-Setup-${version}.exe",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sozvon Meet",
+      "unicode": true,
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

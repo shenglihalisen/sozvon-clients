@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sozvon Meet · 连接服务器</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">S</div>
+      <div>
+        <h1>Sozvon Meet</h1>
+        <p class="subtitle">视频会议桌面客户端</p>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="server-url">会议服务器地址</label>
+      <input
+        id="server-url"
+        type="url"
+        placeholder="https://sozvon-meet.app.workbuddy.host/?sharecode=XXXX"
+        autocomplete="url"
+        spellcheck="false"
+        aria-describedby="url-error"
+      >
+      <p id="url-error" class="error" role="alert" aria-live="polite"></p>
+    </div>
+
+    <p class="hint">为保护摄像头与麦克风，仅支持 <strong>https://</strong> 安全链接（WebRTC 要求）。</p>
+
+    <div class="actions">
+      <button id="connect-btn" class="button primary" type="button">连接会议</button>
+      <button id="clear-btn" class="button ghost" type="button">清除地址</button>
+    </div>
+
+    <div class="secondary">
+      <button id="browser-btn" class="button link" type="button">在浏览器打开 ↗</button>
+    </div>
+
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <footer>上次使用的地址会自动保存在本机，下次启动自动填入。</footer>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

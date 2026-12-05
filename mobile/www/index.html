@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>Sozvon Meet · 连接服务器</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="shell">
+    <section class="card">
+      <div class="logo" aria-hidden="true">S</div>
+      <h1>Sozvon Meet</h1>
+      <p class="subtitle">安全视频会议 · 移动端</p>
+
+      <div class="divider"></div>
+
+      <label for="server-url">WorkBuddy 服务器地址</label>
+      <p class="hint">请输入完整的 https 链接（包含 sharecode），连接后将直接进入会议界面。</p>
+
+      <div class="input-wrap">
+        <input
+          id="server-url"
+          type="url"
+          inputmode="url"
+          autocomplete="url"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder="https://example.com/meet?sharecode=xxxx"
+          aria-describedby="url-error"
+        />
+      </div>
+      <p id="url-error" class="error" role="alert" hidden></p>
+
+      <button id="connect" class="btn primary" type="button">连接</button>
+      <button id="clear" class="btn ghost" type="button">清除地址</button>
+
+      <p class="note">
+        出于语音与视频通话的安全要求，仅支持 <strong>https://</strong> 开头的地址。首次进入会议时，系统会请求摄像头与麦克风权限，请点击「允许」。
+      </p>
+    </section>
+    <footer class="footer">Sozvon Meet · 由 WorkBuddy 驱动</footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
