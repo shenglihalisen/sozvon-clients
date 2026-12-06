@@ -227,8 +227,10 @@ function createMeetingWindow(url) {
     // the renderer is still starting up, which is what a slow machine or a
     // cold start shows for the first seconds.
     show: false,
+    // No preload here: this window carries a remote page, and the bridge it
+    // would expose (openExternal, connect) is a privilege that page has no
+    // business holding.  Only the local start page needs it.
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
