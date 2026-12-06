@@ -38,6 +38,13 @@ if (hardwareAccelerationDisabledByUser()) {
   app.disableHardwareAcceleration();
 }
 
+// Chromium resolves names over DNS-over-HTTPS by default, using Google's
+// resolver, and it also runs its own asynchronous resolver.  On a network
+// where that endpoint is unreachable the lookup can fail with
+// NAME_NOT_RESOLVED while the system resolver answers fine.  Keep
+// resolution on the system resolver, which the rest of the machine uses.
+app.commandLine.appendSwitch('disable-features', 'DnsOverHttps');
+
 let startupWindow = null;
 let meetingWindow = null;
 let isQuitting = false;
