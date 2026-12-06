@@ -15,6 +15,29 @@ const {
 const CONFIG_FILE = 'config.json';
 const ALLOWED_PERMISSIONS = new Set(['media', 'display-capture', 'fullscreen']);
 
+// Some Windows machines (older integrated GPUs, remote sessions, a driver
+// that fails to create its shader cache) end up with a window that is
+// painted black: the page loaded, the compositor did not.  A marker file
+// records a start that came up blank, and the next start disables hardware
+// acceleration.  Removing the file, or a start that paints, clears it.
+const GPU_MARKER = 'gpu-disabled';
+
+function gpuMarkerPath() {
+  return path.join(app.getPath('userData'), GPU_MARKER);
+}
+
+function hardwareAccelerationDisabledByUser() {
+  try {
+    return fs.existsSync(gpuMarkerPath());
+  } catch {
+    return false;
+  }
+}
+
+if (hardwareAccelerationDisabledByUser()) {
+  app.disableHardwareAcceleration();
+}
+
 let startupWindow = null;
 let meetingWindow = null;
 let isQuitting = false;
@@ -137,6 +160,24 @@ function buildMeetingMenu(url) {
           }
         },
         { type: 'separator' },
+        {
+          // A manual switch for the black-window case: the next start uses
+          // the other rendering path.  Kept in the menu so it can be tried
+          // without waiting for the automatic check to notice.
+          label: '下次启动使用兼容模式（软件渲染）',
+          type: 'checkbox',
+          checked: hardwareAccelerationDisabledByUser(),
+          click: (item) => {
+            try {
+              if (item.checked) {
+                fs.writeFileSync(gpuMarkerPath(), 'blank', 'utf8');
+              } else {
+                fs.unlinkSync(gpuMarkerPath());
+              }
+            } catch { /* the profile may be read-only */ }
+          }
+        },
+        { type: 'separator' },
         { label: '退出', accelerator: 'Ctrl+Q', click: () => app.quit() }
       ]
     },
@@ -174,6 +215,11 @@ function createMeetingWindow(url) {
     title: 'Sozvon Meet',
     backgroundColor: '#0b1020',
     autoHideMenuBar: true,
+    // The window is shown only once the page has painted (see ready-to-show
+    // below).  Showing it earlier leaves a black rectangle on screen while
+    // the renderer is still starting up, which is what a slow machine or a
+    // cold start shows for the first seconds.
+    show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -187,6 +233,51 @@ function createMeetingWindow(url) {
 
   meetingWindow.setMenu(buildMeetingMenu(url));
 
+  // Show when there is something to show, with a fallback so a page that
+  // never signals ready-to-show cannot leave an invisible window.
+  let shown = false;
+  const showWindow = () => {
+    if (shown || !meetingWindow || meetingWindow.isDestroyed()) return;
+    shown = true;
+    meetingWindow.show();
+    meetingWindow.focus();
+  };
+  meetingWindow.once('ready-to-show', showWindow);
+  setTimeout(showWindow, 4000);
+
+  // After the page has had time to paint, ask the renderer whether it has
+  // anything on screen.  A blank body here is the black-window symptom;
+  // record it so the next start comes up in software rendering, and tell
+  // the user rather than leaving them staring at nothing.
+  meetingWindow.webContents.once('did-finish-load', () => {
+    setTimeout(async () => {
+      if (!meetingWindow || meetingWindow.isDestroyed() || isQuitting) return;
+      try {
+        const painted = await meetingWindow.webContents.executeJavaScript(
+          'document.body ? document.body.innerText.trim().length > 0 : false'
+        );
+        if (painted) {
+          try { fs.unlinkSync(gpuMarkerPath()); } catch { /* nothing to clear */ }
+          return;
+        }
+        try { fs.writeFileSync(gpuMarkerPath(), 'blank', 'utf8'); } catch { /* read-only profile */ }
+        dialog.showMessageBox(meetingWindow, {
+          type: 'warning',
+          title: '画面显示异常',
+          message: '页面已加载，但窗口是空白的。',
+          detail: '这通常是显卡渲染问题。下次启动会自动改用兼容模式。',
+          buttons: ['重新加载', '知道了'],
+          defaultId: 0,
+          cancelId: 1
+        }).then(({ response }) => {
+          if (response === 0 && meetingWindow && !meetingWindow.isDestroyed()) {
+            meetingWindow.reload();
+          }
+        });
+      } catch { /* the renderer went away; render-process-gone handles it */ }
+    }, 6000);
+  });
+
   // 外部链接交给系统浏览器，会议应用内部链接留在窗口内。
   meetingWindow.webContents.setWindowOpenHandler((details) => {
     if (/^https?:\/\//i.test(details.url)) {
@@ -197,10 +288,31 @@ function createMeetingWindow(url) {
 
   meetingWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL, isMainFrame) => {
     if (!isMainFrame || errorCode === -3 || isQuitting) return;
+    showWindow();
     dialog.showErrorBox(
       '页面加载失败',
       `无法打开会议页面：${validatedURL}\n${errorDescription}（错误码 ${errorCode}）`
     );
+  });
+
+  // A renderer that dies leaves a black window with no explanation; say so
+  // and offer to reload rather than sitting there.
+  meetingWindow.webContents.on('render-process-gone', (event, details) => {
+    if (isQuitting) return;
+    const choice = dialog.showMessageBoxSync(meetingWindow, {
+      type: 'error',
+      title: '页面无响应',
+      message: '会议页面已停止运行。',
+      detail: `原因：${details.reason || 'unknown'}`,
+      buttons: ['重新加载', '关闭'],
+      defaultId: 0,
+      cancelId: 1
+    });
+    if (choice === 0) {
+      meetingWindow.reload();
+    } else {
+      meetingWindow.close();
+    }
   });
 
   meetingWindow.on('closed', () => {
@@ -209,7 +321,6 @@ function createMeetingWindow(url) {
   });
 
   meetingWindow.loadURL(url);
-  meetingWindow.maximize();
 }
 
 function registerIpcHandlers() {

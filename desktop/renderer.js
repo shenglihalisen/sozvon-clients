@@ -64,7 +64,7 @@ connectBtn.addEventListener('click', async () => {
 
   try {
     await window.sozvon.connect(result.url);
-    setStatus('正在打开会议窗口…');
+    setStatus('会议窗口已打开。若窗口是空白的，请用菜单「会议 → 下次启动使用兼容模式」后重启。');
   } catch (error) {
     setError(error && error.message ? error.message : '连接失败，请重试。');
     setStatus('');
